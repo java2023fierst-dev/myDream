@@ -1,0 +1,78 @@
+# Конфигурация шлюза EUROMAP 63.
+# Один файл на площадку, хранится в git — добавление машины должно быть правкой
+# этого файла, а не ручной настройкой через интерфейс.
+
+topic_prefix: plant/tomsk/moulding/line-a
+
+# Куда публиковать. Пока MQTT не поднят, данные пишутся в JSONL — этого
+# достаточно для приёмочных тестов и отладки дашбордов.
+jsonl_path: /var/lib/em63/output.jsonl
+metrics_path: /var/lib/node_exporter/textfile/em63.prom
+
+mqtt:
+  enabled: false
+  host: mqtt.example.local
+  port: 8883
+  client_id: em63-gateway-line-a
+  username: em63
+  # пароль берётся из секрет-хранилища, а не из этого файла
+  password: null
+  tls: true
+  qos: 1
+  keepalive: 30
+
+machines:
+  - machine_id: imm-07
+    # Каталог сессий машины. Рекомендуется поднимать шару на самом шлюзе,
+    # чтобы она была видна только машине (см. документ 06, раздел ИБ).
+    session_dir: /srv/em63/imm-07
+    work_dir: /var/lib/em63/imm-07
+    # Значение MaxSessions из MACHINE.INI машины
+    max_sessions: 4
+    # Запись в машину по умолчанию запрещена. Включать только осознанно.
+    allow_writes: false
+    sync_clock: false
+    # Период чтения новых данных шлюзом, с. Чаще 1 с смысла нет:
+    # сам файловый обмен обновляется за 1-2 с.
+    poll_interval: 1.0
+    # Период статусного отчёта машины (CYCLIC TIME), с
+    status_interval: 10
+    response_timeout: 30.0
+    # Через сколько секунд «осиротевшие» файлы сессий считаются мусором
+    stale_file_age: 300
+
+    # Поцикловой отчёт: одна строка на отливку.
+    # Список сверяется с ответом GETID, неподдерживаемые токены отбрасываются.
+    shot_parameters:
+      - ActCntCyc
+      - ActCntPrt
+      - ActCntCycRej
+      - ActCntPrtRej
+      - ActTimCyc
+      - SetTimCyc
+      - ActTimFill[1]
+      - ActTimPlst[1]
+      - ActStrCsh[1]          # остаточная подушка — ключевой признак качества
+      - ActPrsXfrHyd[1]
+      - ActPrsHldHydMax
+      - ActPrsMachHydMax
+      - ActSpdPlstAve[1]
+      - ActFrcClp
+      - ActTmpMlt
+      - ActTmpOil
+
+    # Статусный отчёт: состояние машины и контекст задания.
+    status_parameters:
+      - ActStsMach
+      - ActStsCyc
+      - ActCntCyc
+      - ActTmpOil
+      - ActTmpCab
+      - ActTmpBrlZn[1,1]
+      - ActTmpBrlZn[1,2]
+      - ActTmpBrlZn[1,3]
+      - SetDescJob
+      - SetDescPrt
+      - SetDescMld
+      - SetRecMld
+      - SetDescOp

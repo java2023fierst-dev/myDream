@@ -1,0 +1,37 @@
+[Unit]
+Description=Шлюз EUROMAP 63 для ТПА ENGEL CC200
+Documentation=file:/opt/em63/README.md
+After=network-online.target smbd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=em63
+Group=em63
+
+# Байт-код собран под Java 8, но запускается на любой более новой JRE.
+ExecStart=/usr/bin/java -Xmx256m -XX:+ExitOnOutOfMemoryError \
+          -Dfile.encoding=UTF-8 \
+          -jar /opt/em63/em63-gateway.jar run --config /etc/em63/config.yaml
+
+Restart=always
+RestartSec=5
+
+# Каталог локального буфера и рабочих файлов заданий переживает перезапуск,
+# иначе при рестарте теряются недосланные отливки.
+StateDirectory=em63
+WorkingDirectory=/var/lib/em63
+
+# Шлюз только читает данные машины и пишет в свои каталоги.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/em63 /srv/em63 /var/lib/node_exporter/textfile
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=em63-gateway
+
+[Install]
+WantedBy=multi-user.target
