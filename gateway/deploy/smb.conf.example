@@ -1,0 +1,64 @@
+# Сетевая шара каталогов сессий EUROMAP 63 на шлюзе.
+#
+# Управление CC200 — система середины 2000-х, её SMB-клиент умеет только
+# SMB1/NT1 с NTLM. Поэтому шара поднимается ЛОКАЛЬНО НА ШЛЮЗЕ и видна только
+# машинам из VLAN оборудования: выносить такой протокол в общую сеть или на
+# файловый сервер предприятия нельзя (см. документ 06, раздел ИБ).
+#
+# Установка:
+#   sudo cp smb.conf.example /etc/samba/smb.conf
+#   sudo useradd -r -s /usr/sbin/nologin em63
+#   sudo smbpasswd -a em63        # пароль — в секрет-хранилище
+#   sudo mkdir -p /srv/em63/duo-168659 /srv/em63/duo-180598
+#   sudo chown -R em63:em63 /srv/em63
+#   sudo systemctl restart smbd
+
+[global]
+    workgroup = WORKGROUP
+    server string = EM63 Gateway
+    security = user
+
+    # Единственная причина включать SMB1 — древний клиент в CC200.
+    # Разрешаем его только на этом интерфейсе и только для этих хостов.
+    server min protocol = NT1
+    server max protocol = SMB3
+    ntlm auth = ntlmv1-permitted
+
+    # Слушаем только сеть оборудования. Подставьте свой интерфейс и подсеть.
+    interfaces = lo eth1
+    bind interfaces only = yes
+    hosts allow = 127.0.0.1 192.168.10.0/24
+    hosts deny = 0.0.0.0/0
+
+    disable netbios = no
+    smb ports = 445 139
+
+    log file = /var/log/samba/log.%m
+    max log size = 1000
+    logging = file
+
+    # Гостевой доступ закрыт: у каждой машины именованная учётная запись.
+    map to guest = never
+    restrict anonymous = 2
+
+# Каталог сессий ТПА №1 — ENGEL duo 7050/1300, зав. № 168659
+[duo-168659]
+    path = /srv/em63/duo-168659
+    valid users = em63
+    read only = no
+    browseable = yes
+    create mask = 0660
+    directory mask = 0770
+    force user = em63
+    force group = em63
+
+# Каталог сессий ТПА №2 — ENGEL duo 7050/1300, зав. № 180598
+[duo-180598]
+    path = /srv/em63/duo-180598
+    valid users = em63
+    read only = no
+    browseable = yes
+    create mask = 0660
+    directory mask = 0770
+    force user = em63
+    force group = em63

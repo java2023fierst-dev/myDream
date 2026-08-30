@@ -90,6 +90,13 @@
                 <transformer
                     implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                   <mainClass>ru.mydream.em63.cli.Main</mainClass>
+                  <manifestEntries>
+                    <!-- Базовые классы всех зависимостей собраны под Java 8, но
+                         Jackson и SnakeYAML везут ускоренные варианты в
+                         META-INF/versions. Без этого атрибута новые JVM их
+                         игнорируют, а Java 8 не видит их в любом случае. -->
+                    <Multi-Release>true</Multi-Release>
+                  </manifestEntries>
                 </transformer>
               </transformers>
               <filters>

@@ -1,0 +1,125 @@
+# Конфигурация шлюза для двух ТПА ENGEL duo 7050/1300.
+#
+# Заполнено по заводским табличкам и фотографиям шкафов. Перед запуском:
+#   1. Сверить machine_id с реальными заводскими номерами.
+#   2. Подставить свой topic_prefix (площадка / цех / участок).
+#   3. Проверить max_sessions по MACHINE.INI каждой машины.
+#   4. Прогнать `getid` и оставить в shot_parameters только поддерживаемые токены.
+
+topic_prefix: plant/site/moulding/duo
+
+jsonl_path: /var/lib/em63/output.jsonl
+metrics_path: /var/lib/node_exporter/textfile/em63.prom
+
+mqtt:
+  enabled: false            # включить после того, как заработает JSONL
+  host: mqtt.example.local
+  port: 8883
+  client_id: em63-gateway-duo
+  username: em63
+  password: null            # берётся из секрет-хранилища, не из этого файла
+  tls: true
+  qos: 1
+  keepalive: 30
+
+machines:
+  # ---------------------------------------------------------------------------
+  # ТПА №1 — ENGEL duo 7050/1300, зав. № 168659, 2008 г.
+  # Управление CC200, панельный компьютер KEBA OF 457/A (Kemro K2-400).
+  # ---------------------------------------------------------------------------
+  - machine_id: duo-168659
+    session_dir: /srv/em63/duo-168659
+    work_dir: /var/lib/em63/duo-168659
+    max_sessions: 4
+    allow_writes: false
+    sync_clock: false
+    poll_interval: 1.0
+    status_interval: 10
+    response_timeout: 30.0
+    stale_file_age: 300
+
+    shot_parameters:
+      - ActCntCyc
+      - ActCntPrt
+      - ActCntCycRej
+      - ActCntPrtRej
+      - ActTimCyc
+      - SetTimCyc
+      - ActTimFill[1]
+      - ActTimPlst[1]
+      - ActStrCsh[1]          # остаточная подушка — первый признак ухода качества
+      - ActPrsXfrHyd[1]
+      - ActPrsHldHydMax
+      - ActPrsMachHydMax
+      - ActSpdPlstAve[1]
+      - ActFrcClp             # усилие смыкания, номинал 13 000 кН
+      - ActTmpMlt
+      - ActTmpOil
+
+    status_parameters:
+      - ActStsMach
+      - ActStsCyc
+      - ActCntCyc
+      - ActTmpOil
+      - ActTmpCab
+      - ActTmpBrlZn[1,1]
+      - ActTmpBrlZn[1,2]
+      - ActTmpBrlZn[1,3]
+      - ActTmpBrlZn[1,4]
+      - ActTmpBrlZn[1,5]
+      - SetDescJob
+      - SetDescPrt
+      - SetDescMld
+      - SetRecMld
+      - SetDescOp
+
+  # ---------------------------------------------------------------------------
+  # ТПА №2 — ENGEL duo 7050/1300, зав. № 180598, 2011 г.
+  # Управление CC200 A02: CPU KEBA CP 253/W + NX 252/A,
+  # модули TM 240/A (термопары), 2 × AM 280/A (аналог), слот SX 230/A (RS-485).
+  # ---------------------------------------------------------------------------
+  - machine_id: duo-180598
+    session_dir: /srv/em63/duo-180598
+    work_dir: /var/lib/em63/duo-180598
+    max_sessions: 4
+    allow_writes: false
+    sync_clock: false
+    poll_interval: 1.0
+    status_interval: 10
+    response_timeout: 30.0
+    stale_file_age: 300
+
+    shot_parameters:
+      - ActCntCyc
+      - ActCntPrt
+      - ActCntCycRej
+      - ActCntPrtRej
+      - ActTimCyc
+      - SetTimCyc
+      - ActTimFill[1]
+      - ActTimPlst[1]
+      - ActStrCsh[1]
+      - ActPrsXfrHyd[1]
+      - ActPrsHldHydMax
+      - ActPrsMachHydMax
+      - ActSpdPlstAve[1]
+      - ActFrcClp
+      - ActTmpMlt
+      - ActTmpOil
+
+    status_parameters:
+      - ActStsMach
+      - ActStsCyc
+      - ActCntCyc
+      - ActTmpOil
+      - ActTmpCab
+      - ActTmpBrlZn[1,1]
+      - ActTmpBrlZn[1,2]
+      - ActTmpBrlZn[1,3]
+      - ActTmpBrlZn[1,4]
+      - ActTmpBrlZn[1,5]
+      - SetDescJob
+      - SetDescPrt
+      - SetDescMld
+      - SetRecMld
+      - SetDescOp
