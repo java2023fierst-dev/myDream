@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "em63-gateway"
+version = "0.1.0"
+description = "Референсный шлюз EUROMAP 63 для ТПА ENGEL с управлением CC200"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+mqtt = ["paho-mqtt>=1.6,<3"]
+dev = [
+    "pytest>=7.4",
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+em63-gateway = "em63_gateway.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["em63_gateway*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
