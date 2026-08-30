@@ -1,4 +1,4 @@
-# em63-gateway — референсный шлюз EUROMAP 63
+# em63-gateway — референсный шлюз EUROMAP 63 (Java 8)
 
 Рабочий прототип шлюза сбора данных с термопластавтомата ENGEL с управлением
 CC200. Реализует файловый обмен EUROMAP 63, нормализует данные и публикует их
@@ -7,6 +7,16 @@ CC200. Реализует файловый обмен EUROMAP 63, нормали
 
 Теория, выбор протоколов и перечень снимаемых параметров — в
 [`docs/monitoring/`](../docs/monitoring/README.md).
+
+## Требования
+
+- **Java 8** и новее. Сборка компилируется с `<release>8</release>`, поэтому
+  используется только API Java 8 даже при сборке на новом JDK; на выходе —
+  байт-код версии 52.
+- Maven 3.6+ для сборки.
+
+Зависимости: Jackson (JSON), SnakeYAML (конфигурация), Eclipse Paho (MQTT),
+JUnit 5 (тесты). Все совместимы с Java 8.
 
 ## Возможности
 
@@ -29,16 +39,15 @@ CC200. Реализует файловый обмен EUROMAP 63, нормали
 `SET` отклоняются на стороне шлюза. Это осознанное ограничение — см. документ
 06, раздел «Информационная безопасность».
 
-## Установка
+## Сборка
 
 ```bash
 cd gateway
-pip install -e ".[dev]"        # разработка и тесты
-pip install -e ".[mqtt]"       # с поддержкой публикации в MQTT
+mvn package
 ```
 
-Требуется Python 3.11+. Единственная обязательная зависимость — PyYAML;
-`paho-mqtt` нужен только для публикации в брокер.
+Результат — исполняемый jar со всеми зависимостями:
+`target/em63-gateway.jar`.
 
 ## Быстрая проверка без оборудования
 
@@ -46,21 +55,24 @@ pip install -e ".[mqtt]"       # с поддержкой публикации в
 
 ```bash
 mkdir -p /tmp/em63/session /tmp/em63/work
-em63-gateway simulate --session-dir /tmp/em63/session --cycle-period 0.4
+java -jar target/em63-gateway.jar simulate \
+    --session-dir /tmp/em63/session --cycle-period 0.4
 ```
 
 В другом — проверка связи и выгрузка паспорта машины:
 
 ```bash
-em63-gateway connect --session-dir /tmp/em63/session --work-dir /tmp/em63/work
-em63-gateway getid   --session-dir /tmp/em63/session --work-dir /tmp/em63/work
+java -jar target/em63-gateway.jar connect \
+    --session-dir /tmp/em63/session --work-dir /tmp/em63/work
+java -jar target/em63-gateway.jar getid \
+    --session-dir /tmp/em63/session --work-dir /tmp/em63/work
 ```
 
 Затем — сбор данных по конфигурации:
 
 ```bash
 cp config.example.yaml /tmp/em63/config.yaml   # поправить пути и machine_id
-em63-gateway run -c /tmp/em63/config.yaml
+java -jar target/em63-gateway.jar run --config /tmp/em63/config.yaml
 ```
 
 Результат в JSONL выглядит так:
@@ -68,11 +80,11 @@ em63-gateway run -c /tmp/em63/config.yaml
 ```json
 {"topic": "plant/demo/moulding/line-a/imm-07/shot",
  "payload": {"machine_id": "imm-07",
-             "gateway_time": "2026-08-30T08:37:43.649717+00:00",
-             "machine_time": "2026-08-30T08:37:43",
-             "sequence": 246,
-             "values": {"ActCntCyc": 246, "ActTimCyc": 12.22,
-                        "ActStrCsh[1]": 5.456, "ActFrcClp": 1609.0}}}
+             "gateway_time": "2026-08-30T09:07:35.022330312Z",
+             "machine_time": "2026-08-30T09:07:34",
+             "sequence": 47,
+             "values": {"ActCntCyc": 47, "ActTimCyc": 11.9,
+                        "ActStrCsh[1]": 5.625, "ActFrcClp": 1594.4}}}
 ```
 
 ## Топики публикации
@@ -84,16 +96,35 @@ em63-gateway run -c /tmp/em63/config.yaml
 | `<prefix>/<machine>/alarm` | событие журнала аварий | по событию |
 | `<prefix>/<machine>/health` | метрики сбора данных | на каждый опрос |
 
+## Запуск как службы
+
+```ini
+# /etc/systemd/system/em63-gateway.service
+[Unit]
+Description=EUROMAP 63 gateway
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/java -Xmx256m -jar /opt/em63/em63-gateway.jar run \
+          --config /etc/em63/config.yaml
+Restart=always
+RestartSec=5
+User=em63
+
+[Install]
+WantedBy=multi-user.target
+```
+
 ## Порядок пусконаладки на реальной машине
 
 1. Убедиться, что на машине активирована опция EUROMAP 63 (см. документ 06,
    «Запрос в ENGEL»).
 2. Узнать путь к каталогу сессий и значение `MaxSessions` — они указаны в
    `MACHINE.INI` машины.
-3. Проверить связь: `em63-gateway connect --session-dir …`.
-4. Выгрузить паспорт: `em63-gateway getid --session-dir … > passport.txt` и
-   **сохранить его в git**. Это источник истины по доступным параметрам и их
-   единицам измерения.
+3. Проверить связь: `java -jar em63-gateway.jar connect --session-dir …`.
+4. Выгрузить паспорт: `java -jar em63-gateway.jar getid --session-dir … >
+   passport.txt` и **сохранить его в git**. Это источник истины по доступным
+   параметрам и их единицам измерения.
 5. Сверить единицы из паспорта с тем, что показывает экран оператора. У KEBA
    единицы одного и того же параметра бывают разными (%, bar, MPa) — расхождение
    надо устранить до подключения MES, иначе оно тихо попадёт в отчётность.
@@ -104,29 +135,32 @@ em63-gateway run -c /tmp/em63/config.yaml
 
 ## Структура
 
-| Модуль | Назначение |
+Пакет `ru.mydream.em63`:
+
+| Пакет | Назначение |
 |---|---|
-| `protocol.py` | сессионный и представительский уровни: файлы `.REQ`/`.RSP`/`.JOB` |
-| `parser.py` | прикладной уровень: `.DAT`, `GETID`, `MACHINE.INI` |
-| `client.py` | клиент каталога сессий, инкрементальное чтение отчётов |
-| `normalize.py` | приведение к модели данных мониторинга, расшифровка `ActStsMach` |
-| `runner.py` | сбор данных с машины и публикация |
-| `publisher.py` | MQTT, JSONL, буфер store-and-forward |
-| `health.py` | метрики здоровья в формате Prometheus |
-| `config.py` | конфигурация из YAML |
-| `simulator.py` | эмулятор машины для проверки без оборудования |
-| `cli.py` | команды `run`, `connect`, `getid`, `simulate` |
+| `model` | объекты предметной области и исключения |
+| `protocol` | сессионный и представительский уровни: файлы `.REQ`/`.RSP`/`.JOB` |
+| `parser` | прикладной уровень: `.DAT`, `GETID`, `MACHINE.INI` |
+| `client` | клиент каталога сессий (`Em63Client`), чтение отчётов (`DatTailer`) |
+| `normalize` | приведение к модели данных мониторинга, расшифровка `ActStsMach` |
+| `health` | метрики здоровья в формате Prometheus |
+| `publish` | MQTT, JSONL, буфер store-and-forward |
+| `config` | конфигурация из YAML |
+| `runner` | сбор данных с машины и публикация |
+| `simulator` | эмулятор машины для проверки без оборудования |
+| `cli` | команды `run`, `connect`, `getid`, `simulate` |
 
 ## Тесты
 
 ```bash
-cd gateway && PYTHONPATH=. python3 -m pytest -q
+cd gateway && mvn test
 ```
 
 Покрыты разбор форматов по примерам из самого стандарта EUROMAP 63, поведение
-клиента при недоступной машине и исчерпанном пуле сессий, инкрементальное
-чтение отчётов (включая перезапись файла той же длины и обрыв записи строки
-посередине) и сквозной сценарий «симулятор → шлюз → публикация».
+клиента при недоступной машине и исчерпанном пуле сессий, чтение отчётов
+(включая перезапись файла той же длины и обрыв записи строки посередине) и
+сквозной сценарий «симулятор → шлюз → публикация».
 
 ## Ограничения прототипа
 

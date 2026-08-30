@@ -19,6 +19,7 @@ mqtt:
   password: null
   tls: true
   qos: 1
+  keepalive: 30
 
 machines:
   - machine_id: imm-07
@@ -38,7 +39,7 @@ machines:
     status_interval: 10
     response_timeout: 30.0
     # Через сколько секунд «осиротевшие» файлы сессий считаются мусором
-    stale_file_age: 300.0
+    stale_file_age: 300
 
     # Поцикловой отчёт: одна строка на отливку.
     # Список сверяется с ответом GETID, неподдерживаемые токены отбрасываются.

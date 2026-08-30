@@ -1,9 +1,10 @@
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.venv/
-build/
-dist/
+target/
+*.class
+*.jar
 *.jsonl
 *.prom
+.idea/
+*.iml
+.classpath
+.project
+.settings/
